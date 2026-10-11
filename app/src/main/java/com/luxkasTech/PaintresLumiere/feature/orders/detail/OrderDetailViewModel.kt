@@ -38,8 +38,14 @@ class OrderDetailViewModel @Inject constructor(
     private val _state = MutableStateFlow(OrderDetailUiState())
     val state: StateFlow<OrderDetailUiState> = _state.asStateFlow()
 
+    private var loadedOnce = false
+
     init {
         load()
+    }
+
+    fun onResume() {
+        if (loadedOnce && !_state.value.isLoading) load()
     }
 
     /** The status changes on the admin side, so pull-to-refresh matters here. */
@@ -64,6 +70,8 @@ class OrderDetailViewModel @Inject constructor(
                 // Also the only feedback when a pull-to-refresh fails over an order already on screen.
                 messages.show(e.toUiText(), type = ToastType.Error)
                 _state.update { it.copy(isLoading = false, isRefreshing = false, error = e.toUiText()) }
+            } finally {
+                loadedOnce = true
             }
         }
     }
