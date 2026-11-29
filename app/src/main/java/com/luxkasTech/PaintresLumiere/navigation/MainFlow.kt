@@ -19,6 +19,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,7 +58,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProfileDestination
 @Serializable data object AdminDestination
 
-private enum class MainTab(
+internal enum class MainTab(
     val graph: Any,
     /** True for any destination inside this tab's graph. */
     val ownsDestination: (NavDestination) -> Boolean,
@@ -93,6 +94,9 @@ private enum class MainTab(
     ),
 }
 
+/** The Admin tab only exists for confirmed admins (role from GET /profile). */
+internal fun mainTabsFor(isAdmin: Boolean): List<MainTab> = MainTab.entries.filter { it != MainTab.Admin || isAdmin }
+
 /**
  * Signed-in flow — the Android counterpart of iOS `MainTabCoordinator`. Each tab is a nested graph
  * with its own back stack, saved and restored when switching tabs. The bottom bar is shown only on
@@ -107,8 +111,18 @@ fun MainFlow(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     // The Admin tab only exists for confirmed admins (role from GET /profile).
-    val tabs = MainTab.entries.filter { it != MainTab.Admin || isAdmin }
+    val tabs = mainTabsFor(isAdmin)
     val showBottomBar = destination == null || tabs.any { it.isRoot(destination) }
+    // A role lost mid-session (a refreshed profile now says client) must not leave the user on an
+    // admin screen with the tab — and so the bottom bar — gone.
+    LaunchedEffect(isAdmin) {
+        if (!isAdmin && navController.currentDestination?.hierarchy?.any { it.hasRoute<AdminGraph>() } == true) {
+            navController.navigate(HomeGraph) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
+        }
+    }
 
     Scaffold(
         containerColor = PLColor.backgroundPrimary,
