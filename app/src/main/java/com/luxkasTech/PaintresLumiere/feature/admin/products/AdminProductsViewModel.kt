@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxkasTech.PaintresLumiere.core.common.UiText
 import com.luxkasTech.PaintresLumiere.core.common.matchesSearch
+import com.luxkasTech.PaintresLumiere.core.messages.MessagesService
+import com.luxkasTech.PaintresLumiere.core.messages.ToastType
 import com.luxkasTech.PaintresLumiere.core.network.toUiText
 import com.luxkasTech.PaintresLumiere.data.product.Product
 import com.luxkasTech.PaintresLumiere.data.product.ProductRepository
@@ -36,6 +38,7 @@ data class AdminProductsUiState(
 @HiltViewModel
 class AdminProductsViewModel @Inject constructor(
     private val productRepository: ProductRepository,
+    private val messages: MessagesService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AdminProductsUiState())
@@ -56,6 +59,7 @@ class AdminProductsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                messages.show(e.toUiText(), type = ToastType.Error)
                 _state.update { it.copy(isLoading = false, error = e.toUiText()) }
             }
         }

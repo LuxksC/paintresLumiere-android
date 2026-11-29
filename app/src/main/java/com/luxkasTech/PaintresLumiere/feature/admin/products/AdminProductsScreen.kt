@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,7 +49,6 @@ import com.luxkasTech.PaintresLumiere.R
 import com.luxkasTech.PaintresLumiere.core.designsystem.components.PLButton
 import com.luxkasTech.PaintresLumiere.core.designsystem.components.PLInputField
 import com.luxkasTech.PaintresLumiere.core.designsystem.components.PLRemoteImage
-import com.luxkasTech.PaintresLumiere.core.designsystem.format.brlFormatted
 import com.luxkasTech.PaintresLumiere.core.designsystem.theme.PLColor
 import com.luxkasTech.PaintresLumiere.core.designsystem.theme.PLFont
 import com.luxkasTech.PaintresLumiere.core.designsystem.theme.PLRadius
@@ -188,22 +188,17 @@ private fun AdminProductRow(product: Product, onClick: () -> Unit) {
                 .size(56.dp)
                 .clip(RoundedCornerShape(PLRadius.card - 4.dp)),
         )
+        // Only name and SKU: the row stands for a whole SKU group, but the API sends one variant's
+        // stock, price and status. Those are per variant and shown on the SKU screen.
         Column(Modifier.weight(1f)) {
             Text(product.name, style = PLFont.button, color = PLColor.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                stringResource(R.string.admin_products_row_meta, product.sku, product.stockQuantity),
+                "${stringResource(R.string.details_row_sku)} ${product.sku}",
                 style = PLFont.caption,
                 color = PLColor.textMuted,
             )
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(product.pricing.finalPrice.brlFormatted(), style = PLFont.button, color = PLColor.goldBright)
-            Text(
-                stringResource(product.status.labelRes),
-                style = PLFont.caption,
-                color = if (product.status.isPurchasable) PLColor.success else PLColor.warning,
-            )
-        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = PLColor.textDisabled)
     }
 }
 
