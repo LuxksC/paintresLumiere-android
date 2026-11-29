@@ -15,6 +15,7 @@ import com.luxkasTech.PaintresLumiere.testing.testVariant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -101,5 +102,46 @@ class ProductFormViewModelTest {
         vm.save()
         assertEquals(false, vm.state.value.isSaving)
         assertEquals(ToastType.Error, messages.shown.single().type)
+    }
+
+    @Test
+    fun `editing a variant that no longer exists errors instead of loading another one`() {
+        products.variants = Result.success(listOf(testVariant("v2", color = ProductColor.SILVER)))
+        val vm = vm("sku" to "LUNA", "variantId" to "v1")
+        val s = vm.state.value
+        assertNotNull(s.loadError)
+        assertEquals(null, s.color)
+        assertEquals("", s.name)
+        assertEquals(ToastType.Error, messages.shown.single().type)
+    }
+
+    @Test
+    fun `a dimension that is not a number of zero or more is flagged, not dropped`() {
+        val vm = vm()
+        vm.fillValid()
+        vm.update { it.copy(width = "abc") }
+        vm.save()
+        assertTrue(FormField.Dimensions in vm.state.value.errors)
+        vm.update { it.copy(width = "-1") }
+        vm.save()
+        assertTrue(FormField.Dimensions in vm.state.value.errors)
+        assertTrue(admin.created.isEmpty())
+    }
+
+    @Test
+    fun `clearing description and barcode on edit sends empty values, create omits them`() {
+        products.variants = Result.success(listOf(testVariant("v1").copy(description = "Old", barcode = "7890000000001")))
+        val edit = vm("sku" to "LUNA", "variantId" to "v1")
+        edit.update { it.copy(category = ProductCategory.NAMES, description = "", barcode = "") }
+        edit.save()
+        val request = admin.updated.single().second
+        assertEquals("", request.description)
+        assertEquals("", request.barcode)
+
+        val create = vm()
+        create.fillValid()
+        create.save()
+        assertEquals(null, admin.created.single().description)
+        assertEquals(null, admin.created.single().barcode)
     }
 }

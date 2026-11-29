@@ -7,6 +7,7 @@ import com.luxkasTech.PaintresLumiere.R
 import com.luxkasTech.PaintresLumiere.core.common.UiText
 import com.luxkasTech.PaintresLumiere.core.messages.MessagesService
 import com.luxkasTech.PaintresLumiere.core.messages.ToastType
+import com.luxkasTech.PaintresLumiere.core.network.ApiError
 import com.luxkasTech.PaintresLumiere.core.network.toUiText
 import com.luxkasTech.PaintresLumiere.data.admin.AdminProductRepository
 import com.luxkasTech.PaintresLumiere.data.product.ProductRepository
@@ -60,7 +61,13 @@ class AdminProductGroupViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, error = e.toUiText()) }
+                if (e is ApiError.Http && e.statusCode == 404) {
+                    // The SKU has no variants left (e.g. the last one was just deleted): show it empty.
+                    _state.update { it.copy(variants = emptyList(), isLoading = false) }
+                } else {
+                    messages.show(e.toUiText(), type = ToastType.Error)
+                    _state.update { it.copy(isLoading = false, error = e.toUiText()) }
+                }
             } finally {
                 loadedOnce = true
             }
