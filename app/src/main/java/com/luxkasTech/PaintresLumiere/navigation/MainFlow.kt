@@ -124,7 +124,7 @@ fun MainFlow(navController: NavHostController = rememberNavController()) {
                     composable<ProductDetailsDestination> {
                         ProductDetailsRoute(
                             onBack = { navController.popBackStack() },
-                            onCartRequested = { navController.navigate(CartDestination) },
+                            onCartRequested = { navController.navigate(CartDestination) { launchSingleTop = true } },
                         )
                     }
                     composable<CartDestination> {

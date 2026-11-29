@@ -212,6 +212,27 @@ class ProductDetailsViewModelTest {
     }
 
     @Test
+    fun `a double tap on buy adds once until the screen is back`() = runTest {
+        val vm = viewModel()
+        vm.buyNow()
+        vm.buyNow()
+        assertEquals(1, cart.added.size)
+        assertEquals(ProductDetailsViewModel.Event.OpenCart, vm.events.first())
+        vm.onScreenResumed()
+        vm.buyNow()
+        assertEquals(2, cart.added.size)
+    }
+
+    @Test
+    fun `add to cart can be tapped again once the add finished`() {
+        val vm = viewModel()
+        vm.addToCart()
+        vm.addToCart()
+        assertEquals(2, cart.added.size)
+        assertFalse(vm.state.value.isAddingToCart)
+    }
+
+    @Test
     fun `nothing is added when the selection can't be bought`() {
         val vm = viewModel()
         vm.selectColor(ProductColor.SILVER)
