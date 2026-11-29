@@ -52,6 +52,14 @@ class CartViewModelTest {
     }
 
     @Test
+    fun `decreasing a line above its stock goes straight to the stock`() {
+        cart.set(Cart(listOf(testCartItem("1", quantity = 5, stock = 2))))
+        viewModel.changeQuantity("1", 4)
+        assertEquals(listOf("1" to 2), cart.quantityUpdates)
+        assertTrue(messages.shown.isEmpty())
+    }
+
+    @Test
     fun `insufficient stock is reported with the available amount`() {
         cart.failure = CartError.InsufficientStock(available = 4)
         viewModel.changeQuantity("1", 9)
