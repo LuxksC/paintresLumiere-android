@@ -29,7 +29,7 @@ import java.math.RoundingMode
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
-enum class FormField { Sku, Name, Category, Color, Price, Discount, Stock, Dimensions }
+enum class FormField { Sku, Name, Category, Color, Price, Discount, Stock, Width, Height, Length, Thickness }
 
 /** Every field is kept as typed text; parsing happens once, on save. */
 data class ProductFormUiState(
@@ -194,9 +194,10 @@ class ProductFormViewModel @Inject constructor(
         val stock = s.stock.trim().toIntOrNull()
         if (stock == null || stock < 0) errors[FormField.Stock] = UiText.Resource(R.string.admin_form_error_stock)
         // Optional, but a typed value that isn't a number ≥ 0 must not be dropped silently.
-        if (listOf(s.width, s.height, s.length, s.thickness).any { it.isNotBlank() && (it.toDecimal()?.signum() ?: -1) < 0 }) {
-            errors[FormField.Dimensions] = UiText.Resource(R.string.admin_form_error_dimension)
-        }
+        val dimensionError = UiText.Resource(R.string.admin_form_error_dimension)
+        mapOf(FormField.Width to s.width, FormField.Height to s.height, FormField.Length to s.length, FormField.Thickness to s.thickness)
+            .filterValues { it.isNotBlank() && (it.toDecimal()?.signum() ?: -1) < 0 }
+            .keys.forEach { errors[it] = dimensionError }
         if (errors.isNotEmpty()) {
             _state.update { it.copy(errors = errors) }
             return null
