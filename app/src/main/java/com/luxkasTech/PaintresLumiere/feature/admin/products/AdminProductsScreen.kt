@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -119,8 +123,14 @@ fun AdminProductsScreen(
                     Text(state.error.asString(), style = PLFont.body, color = PLColor.textMuted, textAlign = TextAlign.Center)
                     PLButton(stringResource(R.string.common_try_again), onClick = onRetry, modifier = Modifier.widthIn(max = 220.dp))
                 }
+                // Pushed screens draw behind the navigation bar (see MainFlow), so the list and the
+                // button keep clear of it themselves.
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(start = PLSpacing.xl, end = PLSpacing.xl, bottom = 96.dp),
+                    contentPadding = PaddingValues(
+                        start = PLSpacing.xl,
+                        end = PLSpacing.xl,
+                        bottom = 96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    ),
                     verticalArrangement = Arrangement.spacedBy(PLSpacing.sm),
                 ) {
                     item(key = "notice") { ActiveOnlyNotice() }
@@ -146,6 +156,7 @@ fun AdminProductsScreen(
             contentColor = PLColor.backgroundPrimary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(PLSpacing.lg),
         ) {
             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.admin_products_create))
