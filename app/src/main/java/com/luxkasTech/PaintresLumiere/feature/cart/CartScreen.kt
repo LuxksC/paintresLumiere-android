@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -291,8 +292,10 @@ private fun EmptyCart(onBrowseCatalog: () -> Unit) {
 /** Cart icon with an item-count badge, for top bars. */
 @Composable
 fun CartIconWithBadge(count: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Box {
+    // The badge is a sibling of the IconButton, not its content: Material 3 clips the button's
+    // content to its circle, which cut the badge in half.
+    Box {
+        IconButton(onClick = onClick) {
             Icon(
                 Icons.Outlined.ShoppingCart,
                 contentDescription = if (count > 0) {
@@ -302,18 +305,20 @@ fun CartIconWithBadge(count: Int, onClick: () -> Unit) {
                 },
                 tint = PLColor.textMuted,
             )
-            if (count > 0) {
-                Text(
-                    text = if (count > 99) "99+" else count.toString(),
-                    style = PLFont.label,
-                    color = PLColor.backgroundPrimary,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 10.dp, y = (-6).dp)
-                        .background(PLColor.goldBright, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                )
-            }
+        }
+        if (count > 0) {
+            Text(
+                text = if (count > 99) "99+" else count.toString(),
+                style = PLFont.label,
+                color = PLColor.backgroundPrimary,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-2).dp, y = 6.dp)
+                    // The icon's description already says the count.
+                    .clearAndSetSemantics {}
+                    .background(PLColor.goldBright, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+            )
         }
     }
 }
