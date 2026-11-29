@@ -29,7 +29,7 @@ import java.math.RoundingMode
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
-enum class FormField { Sku, Name, Category, Color, Price, Discount, Stock }
+enum class FormField { Sku, Name, Category, Color, Price, Discount, Stock, Dimensions }
 
 /** Every field is kept as typed text; parsing happens once, on save. */
 data class ProductFormUiState(
@@ -133,14 +133,24 @@ class ProductFormViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val variants = productRepository.getProductVariants(sku)
-                val source = variantId?.let { id -> variants.firstOrNull { it.id == id } } ?: variants.firstOrNull()
+                if (variantId != null && variants.none { it.id == variantId }) {
+                    // Never prefill from another variant: saving would overwrite this id with its data.
+                    showLoadError(UiText.Resource(R.string.admin_form_error_variant_missing))
+                    return@launch
+                }
+                val source = variantId?.let { id -> variants.first { it.id == id } } ?: variants.firstOrNull()
                 _state.update { prefill(it.copy(isLoading = false), source) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, loadError = e.toUiText()) }
+                showLoadError(e.toUiText())
             }
         }
+    }
+
+    private fun showLoadError(error: UiText) {
+        _state.update { it.copy(isLoading = false, loadError = error) }
+        messages.show(error, type = ToastType.Error)
     }
 
     private fun prefill(state: ProductFormUiState, v: ProductVariant?): ProductFormUiState {
@@ -183,14 +193,20 @@ class ProductFormViewModel @Inject constructor(
         }
         val stock = s.stock.trim().toIntOrNull()
         if (stock == null || stock < 0) errors[FormField.Stock] = UiText.Resource(R.string.admin_form_error_stock)
+        // Optional, but a typed value that isn't a number ≥ 0 must not be dropped silently.
+        if (listOf(s.width, s.height, s.length, s.thickness).any { it.isNotBlank() && (it.toDecimal()?.signum() ?: -1) < 0 }) {
+            errors[FormField.Dimensions] = UiText.Resource(R.string.admin_form_error_dimension)
+        }
         if (errors.isNotEmpty()) {
             _state.update { it.copy(errors = errors) }
             return null
         }
+        // On edit a blank text field must clear the stored value; null would be omitted and keep it.
+        val blank = if (s.mode == ProductFormUiState.Mode.Edit) "" else null
         return ProductUpsertRequest(
             sku = s.sku.trim(),
             name = s.name.trim(),
-            description = s.description.trim().ifBlank { null },
+            description = s.description.trim().ifBlank { blank },
             category = s.category,
             sellingPrice = price,
             discountRate = discount?.divide(BigDecimal(100), 4, RoundingMode.HALF_UP),
@@ -202,7 +218,7 @@ class ProductFormViewModel @Inject constructor(
             length = s.length.toDecimal()?.toDouble(),
             thickness = s.thickness.toDecimal()?.toDouble(),
             dimensionsUnit = s.unit.trim().ifBlank { null },
-            barcode = s.barcode.trim().ifBlank { null },
+            barcode = s.barcode.trim().ifBlank { blank },
         )
     }
 

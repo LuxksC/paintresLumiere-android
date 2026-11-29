@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -127,6 +128,8 @@ private fun FormFields(
     Column(
         Modifier
             .verticalScroll(rememberScrollState())
+            // Pushed screens draw behind the navigation bar (see MainFlow); keep Save above it.
+            .navigationBarsPadding()
             .padding(horizontal = PLSpacing.xl, vertical = PLSpacing.md),
         verticalArrangement = Arrangement.spacedBy(PLSpacing.md),
     ) {
@@ -208,6 +211,7 @@ private fun FormFields(
             PLInputField(stringResource(R.string.admin_form_thickness), state.thickness, { v -> onUpdate { it.copy(thickness = v) } }, Modifier.weight(1f), keyboardOptions = decimal)
             PLInputField(stringResource(R.string.admin_form_unit), state.unit, { v -> onUpdate { it.copy(unit = v) } }, Modifier.weight(1f))
         }
+        state.errors[FormField.Dimensions]?.let { Text(it.asString(), style = PLFont.caption, color = PLColor.error) }
         PLInputField(
             label = stringResource(R.string.admin_form_barcode),
             value = state.barcode,
