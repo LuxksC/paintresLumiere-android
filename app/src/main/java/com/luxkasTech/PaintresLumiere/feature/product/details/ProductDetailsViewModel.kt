@@ -44,6 +44,11 @@ data class ProductDetailsUiState(
     val selectedColor: ProductColor? = null,
     val selectedSize: String? = null,
     val quantity: Int = 1,
+    /**
+     * An add is running, or "Comprar" already added and is leaving for the cart. Further taps are
+     * ignored, so a double tap never adds twice (the screen still takes taps during the transition).
+     */
+    val isAddingToCart: Boolean = false,
 ) {
     val selectedVariant: ProductVariant?
         get() = variants.firstOrNull { it.color == selectedColor && it.sizeLabel == selectedSize }
@@ -133,12 +138,15 @@ class ProductDetailsViewModel @Inject constructor(
     private fun addSelectedVariant(openCart: Boolean) {
         val current = _state.value
         val variant = current.selectedVariant
-        if (!current.canPurchase || variant == null) return
+        if (!current.canPurchase || variant == null || current.isAddingToCart) return
+        _state.update { it.copy(isAddingToCart = true) }
         viewModelScope.launch {
+            var leavingForCart = false
             try {
                 // The cart line points at the selected variant row, never at the SKU.
                 cartRepository.addItem(variant, current.quantity.coerceAtLeast(1))
                 if (openCart) {
+                    leavingForCart = true
                     _events.send(Event.OpenCart)
                 } else {
                     messages.showAddedToCart(variant.name)
@@ -153,9 +161,15 @@ class ProductDetailsViewModel @Inject constructor(
                 )
             } catch (e: Exception) {
                 messages.showGenericError()
+            } finally {
+                // After "Comprar" the guard stays on until the screen is back in front.
+                if (!leavingForCart) _state.update { it.copy(isAddingToCart = false) }
             }
         }
     }
+
+    /** The screen is in front again (e.g. back from the cart after "Comprar"). */
+    fun onScreenResumed() = _state.update { it.copy(isAddingToCart = false) }
 
     private fun load() {
         viewModelScope.launch {
