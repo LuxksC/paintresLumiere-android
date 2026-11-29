@@ -210,15 +210,17 @@ private fun CartItemRow(item: CartItem, onQuantityChange: (Int) -> Unit, onRemov
                 color = PLColor.textMuted,
             )
             PLProductPriceRow(finalPrice = item.finalUnitPrice, originalPrice = item.unitPrice.takeIf { item.hasDiscount })
+            // Out of stock can't be fixed with the stepper, so it reads as unavailable: remove it.
+            val soldOut = item.stockQuantity <= 0
             when {
-                item.isUnavailable -> Flag(stringResource(R.string.cart_flag_unavailable))
+                item.isUnavailable || soldOut -> Flag(stringResource(R.string.cart_flag_unavailable))
                 item.exceedsStock -> Flag(stringResource(R.string.cart_flag_stock, item.stockQuantity))
             }
             PLQuantityStepper(
                 value = item.quantity,
                 onValueChange = onQuantityChange,
                 range = 1..item.stockQuantity.coerceAtLeast(1),
-                enabled = !item.isUnavailable,
+                enabled = !item.isUnavailable && !soldOut,
             )
         }
     }

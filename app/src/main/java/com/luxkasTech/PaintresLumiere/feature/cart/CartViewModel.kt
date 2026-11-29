@@ -38,8 +38,18 @@ class CartViewModel @Inject constructor(
         CartUiState(cart, confirming)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CartUiState(cartRepository.cart.value))
 
-    fun changeQuantity(itemId: String, quantity: Int) = launchCartAction {
-        cartRepository.updateQuantity(itemId, quantity)
+    /**
+     * A line above its stock (the stock dropped after it was added) goes straight down to the stock
+     * on the first decrease; one step at a time would still be above it and be rejected every time.
+     */
+    fun changeQuantity(itemId: String, quantity: Int) {
+        val item = cartRepository.cart.value.items.firstOrNull { it.id == itemId }
+        val target = if (item != null && item.exceedsStock && quantity < item.quantity) {
+            quantity.coerceAtMost(item.stockQuantity).coerceAtLeast(1)
+        } else {
+            quantity
+        }
+        launchCartAction { cartRepository.updateQuantity(itemId, target) }
     }
 
     fun removeItem(itemId: String) = launchCartAction { cartRepository.removeItem(itemId) }
