@@ -24,10 +24,12 @@ import javax.inject.Singleton
  */
 @Singleton
 class CurrentUserStore @Inject constructor(
-    private val profileRepository: ProfileRepository,
+    profileRepository: ProfileRepository,
     sessionManager: SessionManager,
     @ApplicationScope scope: CoroutineScope,
 ) {
+    private val profileRepository: ProfileRepository = SessionBoundProfileRepository(profileRepository, sessionManager)
+
     private val _profile = MutableStateFlow<UserProfile?>(null)
     val profile: StateFlow<UserProfile?> = _profile.asStateFlow()
 
@@ -43,4 +45,20 @@ class CurrentUserStore @Inject constructor(
 
     /** Fetches the profile and publishes it. Throws `ApiError` (and keeps the previous value). */
     suspend fun refresh(): UserProfile = profileRepository.getProfile().also { _profile.value = it }
+}
+
+/**
+ * Fails a profile load whose session ended (or was replaced) while it was in flight, so a late
+ * response for the previous user is never published as the current user's — not even their role.
+ */
+private class SessionBoundProfileRepository(
+    private val delegate: ProfileRepository,
+    private val session: SessionManager,
+) : ProfileRepository by delegate {
+    override suspend fun getProfile(): UserProfile {
+        val token = session.accessToken()
+        val profile = delegate.getProfile()
+        check(token != null && session.accessToken() == token) { "The session changed while the profile was loading" }
+        return profile
+    }
 }
