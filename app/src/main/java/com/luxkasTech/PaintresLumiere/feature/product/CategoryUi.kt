@@ -2,7 +2,7 @@ package com.luxkasTech.PaintresLumiere.feature.product
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material.icons.outlined.SortByAlpha
 import androidx.compose.material.icons.outlined.TextFields
@@ -14,7 +14,8 @@ val ProductCategory.icon: ImageVector
     get() = when (this) {
         ProductCategory.NAMES -> Icons.Outlined.TextFields
         ProductCategory.NUMBERS -> Icons.Outlined.Pin
-        ProductCategory.IMAGES -> Icons.Outlined.Image
+        // Not Outlined.Image: that is the placeholder for a product without a picture.
+        ProductCategory.IMAGES -> Icons.Outlined.Collections
         ProductCategory.LETTERS -> Icons.Outlined.SortByAlpha
         ProductCategory.UNKNOWN -> Icons.Outlined.Category
     }
