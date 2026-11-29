@@ -121,10 +121,10 @@ class ProductFormViewModelTest {
         vm.fillValid()
         vm.update { it.copy(width = "abc") }
         vm.save()
-        assertTrue(FormField.Dimensions in vm.state.value.errors)
+        assertTrue(FormField.Width in vm.state.value.errors)
         vm.update { it.copy(width = "-1") }
         vm.save()
-        assertTrue(FormField.Dimensions in vm.state.value.errors)
+        assertTrue(FormField.Width in vm.state.value.errors)
         assertTrue(admin.created.isEmpty())
     }
 

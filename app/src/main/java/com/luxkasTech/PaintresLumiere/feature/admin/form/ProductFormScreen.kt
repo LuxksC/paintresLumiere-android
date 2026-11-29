@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -203,15 +205,21 @@ private fun FormFields(
             color = PLColor.textMuted,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(PLSpacing.sm)) {
-            PLInputField(stringResource(R.string.admin_form_width), state.width, { v -> onUpdate { it.copy(width = v) } }, Modifier.weight(1f), keyboardOptions = decimal)
-            PLInputField(stringResource(R.string.admin_form_height), state.height, { v -> onUpdate { it.copy(height = v) } }, Modifier.weight(1f), keyboardOptions = decimal)
+            PLInputField(stringResource(R.string.admin_form_width), state.width, { v -> onUpdate { it.copy(width = v) } }, Modifier.weight(1f), keyboardOptions = decimal, errorMessage = state.borderError(FormField.Width))
+            PLInputField(stringResource(R.string.admin_form_height), state.height, { v -> onUpdate { it.copy(height = v) } }, Modifier.weight(1f), keyboardOptions = decimal, errorMessage = state.borderError(FormField.Height))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(PLSpacing.sm)) {
-            PLInputField(stringResource(R.string.admin_form_length), state.length, { v -> onUpdate { it.copy(length = v) } }, Modifier.weight(1f), keyboardOptions = decimal)
-            PLInputField(stringResource(R.string.admin_form_thickness), state.thickness, { v -> onUpdate { it.copy(thickness = v) } }, Modifier.weight(1f), keyboardOptions = decimal)
+            PLInputField(stringResource(R.string.admin_form_length), state.length, { v -> onUpdate { it.copy(length = v) } }, Modifier.weight(1f), keyboardOptions = decimal, errorMessage = state.borderError(FormField.Length))
+            PLInputField(stringResource(R.string.admin_form_thickness), state.thickness, { v -> onUpdate { it.copy(thickness = v) } }, Modifier.weight(1f), keyboardOptions = decimal, errorMessage = state.borderError(FormField.Thickness))
             PLInputField(stringResource(R.string.admin_form_unit), state.unit, { v -> onUpdate { it.copy(unit = v) } }, Modifier.weight(1f))
         }
-        state.errors[FormField.Dimensions]?.let { Text(it.asString(), style = PLFont.caption, color = PLColor.error) }
+        // One message for the dimension row, styled like PLInputField's; the invalid fields get the red border.
+        DimensionFields.firstNotNullOfOrNull { state.errors[it] }?.let { error ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PLSpacing.xs)) {
+                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = PLColor.error, modifier = Modifier.size(14.dp))
+                Text(error.asString(), style = PLFont.caption, color = PLColor.error)
+            }
+        }
         PLInputField(
             label = stringResource(R.string.admin_form_barcode),
             value = state.barcode,
@@ -227,6 +235,11 @@ private fun FormFields(
         Spacer(Modifier.height(PLSpacing.xl))
     }
 }
+
+private val DimensionFields = listOf(FormField.Width, FormField.Height, FormField.Length, FormField.Thickness)
+
+/** A blank message gives the field its error border without repeating the shared text under it. */
+private fun ProductFormUiState.borderError(field: FormField): String? = " ".takeIf { field in errors }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
