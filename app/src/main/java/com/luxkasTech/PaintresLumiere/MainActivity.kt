@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.luxkasTech.PaintresLumiere.core.messages.MessagesService
 import com.luxkasTech.PaintresLumiere.core.messages.ToastHost
+import com.luxkasTech.PaintresLumiere.data.cart.CartRepository
 import com.luxkasTech.PaintresLumiere.navigation.AppNavHost
 import com.luxkasTech.PaintresLumiere.core.designsystem.theme.PaintresLumiereTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,6 +28,13 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var messages: MessagesService
+
+    /**
+     * Unused here on purpose: creating the cart at launch lets it see every session end and clear
+     * itself, so the next account on this device never inherits it.
+     */
+    @Inject
+    lateinit var cart: CartRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must run before super.onCreate. The session is read synchronously when SessionManager is

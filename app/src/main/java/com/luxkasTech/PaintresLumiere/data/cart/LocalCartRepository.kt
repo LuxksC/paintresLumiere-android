@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -25,7 +24,9 @@ import javax.inject.Singleton
  * - a variant that isn't purchasable can't be added ([CartError.Unavailable]);
  * - stock is **not** reserved — it is only decremented at checkout.
  *
- * The cart belongs to the signed-in user: it is cleared when the session ends.
+ * The cart belongs to the signed-in user: it is cleared when the session ends, and also when the
+ * store starts signed out (the previous user left without this store ever being created).
+ * `MainActivity` creates it at launch so no session end goes unseen.
  */
 @Singleton
 class LocalCartRepository @Inject constructor(
@@ -40,7 +41,6 @@ class LocalCartRepository @Inject constructor(
 
     init {
         sessionManager.isAuthenticated
-            .drop(1)
             .filter { signedIn -> !signedIn }
             .onEach { clear() }
             .launchIn(scope)
