@@ -114,4 +114,14 @@ class LocalCartRepositoryTest {
         assertTrue(repo.cart.value.isEmpty)
         assertFalse(storage.saved.items.isNotEmpty())
     }
+
+    @Test
+    fun `a cart left by a previous user is cleared when the store starts signed out`() = runTest {
+        repository().addItem(testVariant("v1"), 1)
+        // The user signed out before the store existed in that process.
+        val signedOut = SessionManager(MemoryTokenStorage(null))
+        val repo = LocalCartRepository(storage, signedOut, kotlinx.coroutines.CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+        assertTrue(repo.cart.value.isEmpty)
+        assertTrue(storage.saved.isEmpty)
+    }
 }
