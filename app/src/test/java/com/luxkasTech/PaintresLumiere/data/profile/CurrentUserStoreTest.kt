@@ -4,10 +4,13 @@ import com.luxkasTech.PaintresLumiere.core.network.ApiError
 import com.luxkasTech.PaintresLumiere.core.session.SessionManager
 import com.luxkasTech.PaintresLumiere.testing.FakeProfileRepository
 import com.luxkasTech.PaintresLumiere.testing.MemoryTokenStorage
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,6 +62,28 @@ class CurrentUserStoreTest {
         val store = store()
         store.refresh()
         session.endSession()
+        assertNull(store.profile.value)
+        assertFalse(store.isAdmin.value)
+    }
+
+    @Test
+    fun `a profile that arrives after the session changed is dropped`() = runTest {
+        profiles.result = Result.success(profile(UserType.ADMIN))
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : ProfileRepository by profiles {
+            override suspend fun getProfile(): UserProfile {
+                gate.await()
+                return profiles.getProfile()
+            }
+        }
+        val store = CurrentUserStore(slow, session, CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+        val pending = async { runCatching { store.refresh() } }
+        runCurrent()
+        // The admin signs out and another account signs in while the request is in flight.
+        session.endSession()
+        session.startSession("other-jwt")
+        gate.complete(Unit)
+        assertTrue(pending.await().isFailure)
         assertNull(store.profile.value)
         assertFalse(store.isAdmin.value)
     }
