@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -96,7 +99,13 @@ fun CategoryProductsScreen(
             else -> PullToRefreshBox(isRefreshing = state.isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(PLSpacing.xl),
+                    // Pushed screens draw behind the navigation bar (see MainFlow); keep the last row clear.
+                    contentPadding = PaddingValues(
+                        start = PLSpacing.xl,
+                        top = PLSpacing.xl,
+                        end = PLSpacing.xl,
+                        bottom = PLSpacing.xl + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(PLSpacing.md),
                     verticalArrangement = Arrangement.spacedBy(PLSpacing.md),
                     modifier = Modifier.fillMaxSize(),

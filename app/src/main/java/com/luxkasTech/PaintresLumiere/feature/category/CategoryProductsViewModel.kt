@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxkasTech.PaintresLumiere.core.common.UiText
+import com.luxkasTech.PaintresLumiere.core.messages.MessagesService
+import com.luxkasTech.PaintresLumiere.core.messages.ToastType
 import com.luxkasTech.PaintresLumiere.core.network.toUiText
 import com.luxkasTech.PaintresLumiere.data.product.Product
 import com.luxkasTech.PaintresLumiere.data.product.ProductCategory
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.Collator
+import java.util.Locale
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -30,7 +34,11 @@ data class CategoryProductsUiState(
 class CategoryProductsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val productRepository: ProductRepository,
+    private val messages: MessagesService,
 ) : ViewModel() {
+
+    /** Same order as the Home collection: accent- and case-insensitive (pt-BR). */
+    private val collator = Collator.getInstance(Locale("pt", "BR")).apply { strength = Collator.PRIMARY }
 
     private val category: ProductCategory = ProductCategory.entries
         .firstOrNull { it.raw == savedStateHandle.get<String>(CATEGORY_ARG) } ?: ProductCategory.UNKNOWN
@@ -55,11 +63,13 @@ class CategoryProductsViewModel @Inject constructor(
     private fun load() {
         viewModelScope.launch {
             try {
-                val products = productRepository.getProductsInCategory(category).sortedBy { it.name.lowercase() }
+                val products = productRepository.getProductsInCategory(category).sortedWith(compareBy(collator) { it.name })
                 _state.update { it.copy(products = products, isLoading = false, isRefreshing = false, error = null) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // Also the only feedback when a pull-to-refresh fails over a list already on screen.
+                messages.show(e.toUiText(), type = ToastType.Error)
                 _state.update { it.copy(isLoading = false, isRefreshing = false, error = e.toUiText()) }
             }
         }
