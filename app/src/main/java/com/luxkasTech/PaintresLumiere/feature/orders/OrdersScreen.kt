@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -115,9 +117,17 @@ fun OrdersScreen(
                     }
                     if (state.nextCursor != null) {
                         item(key = "loadMore") {
-                            LaunchedEffect(state.orders.size) { onLoadMore() }
                             Box(Modifier.fillMaxWidth().padding(PLSpacing.md), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = PLColor.goldMid, modifier = Modifier.size(24.dp))
+                                if (state.loadMoreFailed) {
+                                    // Not retried automatically: the item stays on screen, so nothing would
+                                    // trigger it again, and a failing request shouldn't loop.
+                                    TextButton(onClick = onLoadMore) {
+                                        Text(stringResource(R.string.common_try_again), style = PLFont.button, color = PLColor.goldMid)
+                                    }
+                                } else {
+                                    LaunchedEffect(state.orders.size) { onLoadMore() }
+                                    CircularProgressIndicator(color = PLColor.goldMid, modifier = Modifier.size(24.dp))
+                                }
                             }
                         }
                     }
@@ -155,7 +165,18 @@ private fun OrderCard(order: OrderSummary, onClick: () -> Unit) {
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.orders_number, order.displayNumber), style = PLFont.button, color = PLColor.textPrimary)
+            // The badge shares the short first line, so the date and item count get the full width.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PLSpacing.sm)) {
+                Text(
+                    stringResource(R.string.orders_number, order.displayNumber),
+                    style = PLFont.button,
+                    color = PLColor.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                OrderStatusBadge(order.status)
+            }
             Text(
                 "${order.createdAt.formattedDate()} · ${pluralStringResource(R.plurals.orders_item_count, order.itemCount, order.itemCount)}",
                 style = PLFont.caption,
@@ -163,7 +184,6 @@ private fun OrderCard(order: OrderSummary, onClick: () -> Unit) {
             )
             Text(order.totalAmount.brlFormatted(), style = PLFont.button, color = PLColor.goldBright)
         }
-        OrderStatusBadge(order.status)
     }
 }
 
