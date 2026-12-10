@@ -3,6 +3,9 @@ package com.luxkasTech.PaintresLumiere.feature.orders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxkasTech.PaintresLumiere.core.common.UiText
+import com.luxkasTech.PaintresLumiere.core.messages.MessagesService
+import com.luxkasTech.PaintresLumiere.core.messages.ToastType
+import com.luxkasTech.PaintresLumiere.core.network.ApiError
 import com.luxkasTech.PaintresLumiere.core.network.toUiText
 import com.luxkasTech.PaintresLumiere.data.order.OrderRepository
 import com.luxkasTech.PaintresLumiere.data.order.OrderSummary
@@ -22,6 +25,8 @@ data class OrdersUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
+    /** The last next-page request failed: the end of the list offers a retry instead of a spinner. */
+    val loadMoreFailed: Boolean = false,
     val error: UiText? = null,
 ) {
     val canLoadMore: Boolean get() = nextCursor != null && !isLoadingMore
@@ -31,6 +36,7 @@ data class OrdersUiState(
 @HiltViewModel
 class OrdersViewModel @Inject constructor(
     private val orderRepository: OrderRepository,
+    private val messages: MessagesService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OrdersUiState())
@@ -54,15 +60,20 @@ class OrdersViewModel @Inject constructor(
     fun loadMore() {
         val cursor = _state.value.nextCursor ?: return
         if (_state.value.isLoadingMore) return
-        _state.update { it.copy(isLoadingMore = true) }
+        _state.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         viewModelScope.launch {
             try {
                 val page = orderRepository.getOrders(cursor)
-                _state.update { it.copy(orders = it.orders + page.data, nextCursor = page.nextCursor, isLoadingMore = false) }
+                // A pull-to-refresh while this page loads, or an order placed meanwhile, can repeat an
+                // order across pages, and a repeated key crashes the list.
+                _state.update {
+                    it.copy(orders = (it.orders + page.data).distinctBy { order -> order.id }, nextCursor = page.nextCursor, isLoadingMore = false)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoadingMore = false) }
+                messages.show(e.toUiText(), type = ToastType.Error)
+                _state.update { it.copy(isLoadingMore = false, loadMoreFailed = true) }
             }
         }
     }
@@ -73,12 +84,20 @@ class OrdersViewModel @Inject constructor(
             try {
                 val page = orderRepository.getOrders()
                 _state.update {
-                    it.copy(orders = page.data, nextCursor = page.nextCursor, isLoading = false, isRefreshing = false, error = null)
+                    it.copy(orders = page.data, nextCursor = page.nextCursor, isLoading = false, isRefreshing = false, loadMoreFailed = false, error = null)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, isRefreshing = false, error = e.toUiText()) }
+                if (e is ApiError.Http && e.statusCode == 404) {
+                    // `GET /orders` isn't live yet (backend card PL-124): until it ships nobody has
+                    // orders, so show the empty state instead of an error. Nothing changes when it ships.
+                    _state.update { it.copy(orders = emptyList(), nextCursor = null, isLoading = false, isRefreshing = false, error = null) }
+                } else {
+                    // Also the only feedback when a pull-to-refresh fails over a list already on screen.
+                    messages.show(e.toUiText(), type = ToastType.Error)
+                    _state.update { it.copy(isLoading = false, isRefreshing = false, error = e.toUiText()) }
+                }
             }
         }
     }
