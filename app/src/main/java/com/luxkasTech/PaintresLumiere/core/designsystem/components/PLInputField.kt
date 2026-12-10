@@ -69,6 +69,8 @@ fun PLInputField(
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = keyboardType),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    /** Optional action at the end of the field (e.g. clearing a search); ignored when [isSecure]. */
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -95,7 +97,7 @@ fun PLInputField(
                 .height(PLSize.inputHeight)
                 .background(PLColor.backgroundElevated, shape)
                 .border(state.borderWidth, state.borderColor, shape)
-                .padding(start = 14.dp, end = if (isSecure) 2.dp else 14.dp),
+                .padding(start = 14.dp, end = if (isSecure || trailingIcon != null) 2.dp else 14.dp),
         ) {
             BasicTextField(
                 value = value,
@@ -139,6 +141,8 @@ fun PLInputField(
                         modifier = Modifier.size(18.dp),
                     )
                 }
+            } else {
+                trailingIcon?.invoke()
             }
         }
         if (!errorMessage.isNullOrBlank()) {

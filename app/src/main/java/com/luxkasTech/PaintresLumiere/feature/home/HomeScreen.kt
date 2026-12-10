@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,11 +22,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -133,24 +137,21 @@ private fun CatalogGrid(
         contentPadding = PaddingValues(start = PLSpacing.xl, end = PLSpacing.xl, bottom = PLSpacing.xxl),
         horizontalArrangement = Arrangement.spacedBy(PLSpacing.md),
         verticalArrangement = Arrangement.spacedBy(PLSpacing.md),
-        modifier = Modifier.fillMaxSize(),
+        // The search field lives in the grid: keep the results above the keyboard while typing.
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
             Column {
                 HomeHeader(state.cartCount, onNotificationsClick, onCartClick)
                 PLDivider(Modifier.padding(top = PLSpacing.md))
-                PLInputField(
-                    label = stringResource(R.string.home_search),
-                    value = state.query,
-                    onValueChange = onQueryChange,
-                    placeholder = stringResource(R.string.home_search_placeholder),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.padding(top = PLSpacing.md),
-                )
+                SearchField(state.query, onQueryChange, Modifier.padding(top = PLSpacing.md))
             }
         }
         if (state.isSearching) {
-            if (state.searchResults.isEmpty()) {
+            val results = state.searchResults
+            if (results.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "noResults") {
                     Text(
                         stringResource(R.string.home_search_empty, state.query.trim()),
@@ -160,7 +161,7 @@ private fun CatalogGrid(
                     )
                 }
             }
-            items(state.searchResults, key = { "search-${it.id}" }) { product ->
+            items(results, key = { "search-${it.id}" }) { product ->
                 PLProductCard(data = product.toCardData(), onClick = { onProductClick(product) })
             }
             return@LazyVerticalGrid
@@ -226,6 +227,36 @@ private fun HomeHeader(cartCount: Int, onNotificationsClick: () -> Unit, onCartC
         }
         CartIconWithBadge(count = cartCount, onClick = onCartClick)
     }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    PLInputField(
+        label = stringResource(R.string.home_search),
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = stringResource(R.string.home_search_placeholder),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        // Results update while typing, so "Search" only puts the keyboard away. Clearing the focus
+        // instead would hand it to the first focusable item (the bell), leaving it highlighted.
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        trailingIcon = if (query.isEmpty()) {
+            null
+        } else {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.home_search_clear),
+                        tint = PLColor.textMuted,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
