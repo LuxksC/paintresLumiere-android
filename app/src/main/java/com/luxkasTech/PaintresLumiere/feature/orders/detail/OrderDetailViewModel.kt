@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxkasTech.PaintresLumiere.core.common.UiText
+import com.luxkasTech.PaintresLumiere.core.messages.MessagesService
+import com.luxkasTech.PaintresLumiere.core.messages.ToastType
 import com.luxkasTech.PaintresLumiere.core.network.toUiText
 import com.luxkasTech.PaintresLumiere.data.order.OrderDetail
 import com.luxkasTech.PaintresLumiere.data.order.OrderRepository
@@ -29,6 +31,7 @@ data class OrderDetailUiState(
 class OrderDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val orderRepository: OrderRepository,
+    private val messages: MessagesService,
 ) : ViewModel() {
 
     private val orderId: String = checkNotNull(savedStateHandle[ORDER_ID_ARG])
@@ -58,6 +61,8 @@ class OrderDetailViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // Also the only feedback when a pull-to-refresh fails over an order already on screen.
+                messages.show(e.toUiText(), type = ToastType.Error)
                 _state.update { it.copy(isLoading = false, isRefreshing = false, error = e.toUiText()) }
             }
         }

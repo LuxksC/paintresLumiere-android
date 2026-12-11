@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -86,6 +89,9 @@ fun OrderDetailScreen(state: OrderDetailUiState, onBack: () -> Unit, onRefresh: 
                 verticalArrangement = Arrangement.spacedBy(PLSpacing.md, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // Same layout as the order list's error.
+                Icon(Icons.AutoMirrored.Outlined.ReceiptLong, contentDescription = null, tint = PLColor.goldAntique, modifier = Modifier.size(40.dp))
+                Text(stringResource(R.string.order_error_title), style = PLFont.h2, color = PLColor.textPrimary, textAlign = TextAlign.Center)
                 Text(state.error?.asString().orEmpty(), style = PLFont.body, color = PLColor.textMuted, textAlign = TextAlign.Center)
                 PLButton(stringResource(R.string.common_try_again), onClick = onRetry, modifier = Modifier.widthIn(max = 220.dp))
             }
@@ -94,6 +100,8 @@ fun OrderDetailScreen(state: OrderDetailUiState, onBack: () -> Unit, onRefresh: 
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
+                        // No bottom bar on a pushed screen: keep the last section above the navigation bar.
+                        .navigationBarsPadding()
                         .padding(PLSpacing.xl),
                     verticalArrangement = Arrangement.spacedBy(PLSpacing.xl),
                 ) {
@@ -149,19 +157,23 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 /** Frozen snapshot from checkout — never the current catalog data. */
 @Composable
 private fun ItemRow(item: OrderItem) {
-    Row(Modifier.padding(vertical = PLSpacing.xs)) {
+    Row(Modifier.padding(vertical = PLSpacing.xs), horizontalArrangement = Arrangement.spacedBy(PLSpacing.md)) {
         Column(Modifier.weight(1f)) {
             Text(item.productName, style = PLFont.button, color = PLColor.textPrimary)
             Text(
-                listOfNotNull(item.productSku, item.productColor, item.productDimensions).joinToString(" · "),
+                listOfNotNull(item.productSku, item.colorLabel(), item.productDimensions).joinToString(" · "),
                 style = PLFont.caption,
                 color = PLColor.textMuted,
             )
-            Text(
-                stringResource(R.string.order_item_quantity, item.quantity, item.unitPrice.brlFormatted()),
-                style = PLFont.caption,
-                color = PLColor.textMuted,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    stringResource(R.string.order_item_quantity, item.quantity, item.unitPrice.brlFormatted()),
+                    style = PLFont.caption,
+                    color = PLColor.textMuted,
+                )
+                // Without it, quantity × unit price wouldn't add up to the line total.
+                item.discountPercentLabel?.let { Text(it, style = PLFont.caption, color = PLColor.success) }
+            }
         }
         Text(item.lineTotal.brlFormatted(), style = PLFont.button, color = PLColor.textPrimary)
     }

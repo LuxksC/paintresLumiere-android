@@ -49,6 +49,31 @@ class OrderTimelineTest {
     }
 
     @Test
+    fun `the order's status wins over a history that lags behind`() {
+        val steps = buildTimeline(SHIPPED, history(RECEIVED))
+        assertEquals(
+            listOf(
+                RECEIVED to StepState.Done,
+                IN_PRODUCTION to StepState.Done,
+                READY to StepState.Done,
+                SHIPPED to StepState.Current,
+                DELIVERED to StepState.Upcoming,
+            ),
+            steps.shape(),
+        )
+        assertEquals(null, steps[3].at)
+    }
+
+    @Test
+    fun `an unknown status falls back to the history`() {
+        assertEquals(IN_PRODUCTION to StepState.Current, buildTimeline(OrderStatus.UNKNOWN, history(RECEIVED, IN_PRODUCTION)).shape()[1])
+        assertEquals(
+            listOf(RECEIVED to StepState.Done, CANCELLED to StepState.Cancelled),
+            buildTimeline(OrderStatus.UNKNOWN, history(RECEIVED, CANCELLED)).shape(),
+        )
+    }
+
+    @Test
     fun `history arriving out of order is sorted by time`() {
         val entries = history(RECEIVED, IN_PRODUCTION).reversed()
         assertEquals(IN_PRODUCTION to StepState.Current, buildTimeline(IN_PRODUCTION, entries).shape()[1])

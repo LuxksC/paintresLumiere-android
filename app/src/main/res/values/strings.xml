@@ -258,6 +258,7 @@
     <string name="order_section_items">Itens</string>
     <string name="order_section_summary">Resumo</string>
     <string name="order_section_notes">Observações</string>
+    <string name="order_error_title">Não foi possível carregar o pedido</string>
     <string name="order_placed_on">Feito em %1$s</string>
     <string name="order_item_quantity">%1$d × %2$s</string>
     <string name="order_shipping">Frete</string>
