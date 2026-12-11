@@ -23,8 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.luxkasTech.PaintresLumiere.R
 import com.luxkasTech.PaintresLumiere.core.designsystem.format.formattedDateTime
@@ -45,21 +45,23 @@ fun OrderTimelineView(steps: List<TimelineStep>, modifier: Modifier = Modifier) 
 @Composable
 private fun TimelineRow(step: TimelineStep, isLast: Boolean, nextReached: Boolean) {
     val label = stringResource(step.status.labelRes)
-    val stateLabel = stringResource(
-        when (step.state) {
-            StepState.Done -> R.string.order_step_done
-            StepState.Current -> R.string.order_step_current
-            StepState.Upcoming -> R.string.order_step_upcoming
-            StepState.Cancelled -> R.string.order_status_cancelled
-        },
-    )
+    val stateLabel = when (step.state) {
+        StepState.Done -> R.string.order_step_done
+        StepState.Current -> R.string.order_step_current
+        StepState.Upcoming -> R.string.order_step_upcoming
+        // The label already says "Cancelado".
+        StepState.Cancelled -> null
+    }?.let { stringResource(it) }
     Row(
         Modifier
             .height(IntrinsicSize.Min)
-            .semantics(mergeDescendants = true) { contentDescription = "$label, $stateLabel" },
+            // One item for TalkBack: label, date and admin note (a content description would hide
+            // the last two), then the step's state.
+            .semantics(mergeDescendants = true) { stateLabel?.let { stateDescription = it } },
         horizontalArrangement = Arrangement.spacedBy(PLSpacing.md),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxHeight()) {
+        // As wide as the current step's bigger dot, so the connector lines up from row to row.
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(24.dp).fillMaxHeight()) {
             Dot(step.state)
             if (!isLast) {
                 Box(

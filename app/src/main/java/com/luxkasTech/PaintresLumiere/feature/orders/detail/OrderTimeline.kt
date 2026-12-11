@@ -20,19 +20,23 @@ data class TimelineStep(
  * - steps not reached yet are [StepState.Upcoming];
  * - a cancelled order stops at the last reached step and ends with a [StepState.Cancelled] step;
  *   nothing after it is shown.
+ *
+ * The order's own [status] wins over the history, so the timeline never contradicts the status
+ * badge: a step missing from the history still counts as reached (without a date). The history
+ * only decides when the status is cancelled or unknown.
  */
 fun buildTimeline(status: OrderStatus, history: List<OrderStatusEntry>): List<TimelineStep> {
     val entryByStatus = history.sortedBy { it.createdAt }.associateBy { it.status }
-    val reached = OrderStatus.timeline.filter { it in entryByStatus }
-    val last = reached.maxByOrNull { it.step }
-    val cancelled = status == OrderStatus.CANCELLED || OrderStatus.CANCELLED in entryByStatus
+    val last = status.takeIf { it in OrderStatus.timeline } ?: OrderStatus.timeline.lastOrNull { it in entryByStatus }
+    val cancelled = status == OrderStatus.CANCELLED || (status == OrderStatus.UNKNOWN && OrderStatus.CANCELLED in entryByStatus)
 
     val steps = OrderStatus.timeline.mapNotNull { step ->
         val entry = entryByStatus[step]
+        val reached = last != null && step.step <= last.step
         when {
-            entry != null && step == last && !cancelled && status != OrderStatus.DELIVERED ->
-                TimelineStep(step, StepState.Current, entry.createdAt, entry.note)
-            entry != null -> TimelineStep(step, StepState.Done, entry.createdAt, entry.note)
+            reached && step == last && !cancelled && status != OrderStatus.DELIVERED ->
+                TimelineStep(step, StepState.Current, entry?.createdAt, entry?.note)
+            reached -> TimelineStep(step, StepState.Done, entry?.createdAt, entry?.note)
             cancelled -> null
             else -> TimelineStep(step, StepState.Upcoming)
         }
